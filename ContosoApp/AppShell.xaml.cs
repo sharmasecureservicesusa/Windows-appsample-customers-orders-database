@@ -23,13 +23,13 @@
 //  ---------------------------------------------------------------------------------
 
 using System;
-using Contoso.App.Views;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Navigation;
+using muxc = Microsoft.UI.Xaml.Controls;
 using Windows.System;
-using Windows.UI.Core;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Input;
-using Windows.UI.Xaml.Navigation;
+using Contoso.App.Views;
 
 namespace Contoso.App
 {
@@ -52,6 +52,13 @@ namespace Contoso.App
             {
                 NavView.SelectedItem = CustomerListMenuItem;
             };
+
+            // Set up custom title bar.
+            App.Window.ExtendsContentIntoTitleBar = true;
+            // Set XAML element as a draggable region.
+            App.Window.SetTitleBar(AppTitleBar);
+            
+            AppTitle.Text = Windows.ApplicationModel.Package.Current.DisplayName;
         }
 
         /// <summary>
@@ -110,7 +117,7 @@ namespace Contoso.App
         /// <summary>
         /// Navigates to the page corresponding to the tapped item.
         /// </summary>
-        private void NavigationView_ItemInvoked(Microsoft.UI.Xaml.Controls.NavigationView sender, Microsoft.UI.Xaml.Controls.NavigationViewItemInvokedEventArgs args)
+        private void NavigationView_ItemInvoked(muxc.NavigationView sender, muxc.NavigationViewItemInvokedEventArgs args)
         {
             var label = args.InvokedItem as string;
             var pageType =
@@ -156,7 +163,7 @@ namespace Contoso.App
         /// <summary>
         /// Navigates the frame to the previous page.
         /// </summary>
-        private void NavigationView_BackRequested(Microsoft.UI.Xaml.Controls.NavigationView sender, Microsoft.UI.Xaml.Controls.NavigationViewBackRequestedEventArgs args)
+        private void NavigationView_BackRequested(muxc.NavigationView sender, muxc.NavigationViewBackRequestedEventArgs args)
         {
             if (AppFrame.CanGoBack)
             {

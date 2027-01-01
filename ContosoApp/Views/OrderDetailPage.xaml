@@ -25,14 +25,14 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:Contoso.Models"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:sys="using:System"
-    xmlns:stateTriggers="using:Contoso.App.StateTriggers"
     NavigationCacheMode="Required"
     mc:Ignorable="d">
 
     <Page.Resources>
 
-        <Style TargetType="ComboBox">
+        <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
             <Setter Property="MinWidth" Value="150" />
         </Style>
 
@@ -80,71 +80,36 @@
                     BorderThickness="0"
                     Click="RemoveProduct_Click"
                     Content="&#xE711;"
-                    FontFamily="Segoe MDL2 Assets"
-                    Foreground="Red" />
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate
-            x:Key="NarrowLineItemTemplate"
-            x:DataType="models:LineItem">
-            <Grid HorizontalAlignment="Stretch">
-                <Grid.RowDefinitions>
-                    <RowDefinition />
-                    <RowDefinition />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="40" />
-                    <ColumnDefinition Width="240" />
-                    <ColumnDefinition Width="40" />
-                </Grid.ColumnDefinitions>
-                <TextBlock
-                    Grid.ColumnSpan="3"
-                    Margin="0,0,0,0"
-                    Padding="0,0,0,0"
-                    Text="{x:Bind Product.Name}" />
-                <Border
-                    Grid.Row="1"
-                    Grid.ColumnSpan="3"
-                    BorderBrush="LightGray"
-                    BorderThickness="0,0,0,1" />
-                <TextBlock
-                    Grid.Row="1"
-                    Margin="8,0,0,0"
-                    Padding="0,0,0,0"
-                    HorizontalAlignment="Left">
-                    <Run>(</Run><Run Text="{x:Bind Quantity}" /><Run>)</Run>
-                </TextBlock>
-                <TextBlock
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    Margin="0,0,0,0"
-                    Padding="0,0,0,0"
-                    HorizontalAlignment="Left"
-                    Text="{x:Bind sys:String.Format('\{0:c\}', Product.ListPrice)}" />
-                <Button
-                    Grid.Row="1"
-                    Grid.Column="2"
-                    Margin="4,0,0,0"
-                    Padding="4"
-                    HorizontalAlignment="Right"
-                    AutomationProperties.Name="Cancel the addition"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Click="RemoveProduct_Click"
-                    Content="&#xE711;"
-                    FontFamily="Segoe MDL2 Assets"
-                    Foreground="Red" />
+                    FontFamily="{ThemeResource SymbolThemeFontFamily}">
+                    <Button.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <SolidColorBrush x:Key="ButtonForeground"
+                                        Color="Red"/>
+                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver"
+                                        Color="DarkRed"/>
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Dark">
+                                    <SolidColorBrush x:Key="ButtonForeground"
+                                        Color="Red"/>
+                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver"
+                                        Color="#AAFF0000"/>
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </Button.Resources>
+                </Button>
             </Grid>
         </DataTemplate>
     </Page.Resources>
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <RelativePanel>
             <!--  Page title section  -->
             <StackPanel
                 x:Name="PageTitle"
-                Orientation="Horizontal">
+                Orientation="Horizontal"
+                Margin="0,4,0,0">
                 <TextBlock
                     Margin="0"
                     Style="{StaticResource PageTitleTextBlockStyle}"
@@ -167,15 +132,11 @@
                     Visibility="{x:Bind ViewModel.IsModified, Mode=OneWay}" />
             </StackPanel>
 
-            <!--
-                On Windows 10, version 1607 or later, set DefaultLabelPosition to Right in code.
-                See CommandBar_Loaded event handler.
-            -->
             <CommandBar
-                x:Name="mainCommandBar"
+                x:Name="MainCommandBar"
                 Margin="0,0,0,0"
                 Background="Transparent"
-                Loaded="CommandBar_Loaded"
+                DefaultLabelPosition="Right"
                 RelativePanel.AlignRightWithPanel="True"
                 RelativePanel.RightOf="PageTitle">
                 <AppBarButton
@@ -389,44 +350,15 @@
                                 Text="Quantity" />
                         </Grid>
 
-                        <Grid
-                            x:Name="NarrowLineItemsHeader"
-                            Margin="0,20,0,20"
-                            x:DeferLoadStrategy="Lazy"
-                            BorderBrush="LightGray"
-                            BorderThickness="0,0,0,1"
-                            Visibility="Collapsed">
-                            <Grid.RowDefinitions>
-                                <RowDefinition />
-                                <RowDefinition />
-                            </Grid.RowDefinitions>
-                            <TextBlock
-                                FontWeight="SemiBold"
-                                Text="Product" />
-                            <TextBlock
-                                Grid.Row="1"
-                                Margin="48,0,0,0"
-                                Padding="0,0,0,0"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Bottom"
-                                FontWeight="SemiBold"
-                                Text="Price" />
-                            <TextBlock
-                                Grid.Row="1"
-                                Margin="8,0,0,0"
-                                Padding="0,0,0,0"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Bottom"
-                                FontWeight="SemiBold"
-                                Text="(Qty)" />
-                        </Grid>
                         <!--  Line item list  -->
                         <ListView
                             x:Name="LineItemListView"
                             ItemTemplate="{StaticResource DefaultLineItemTemplate}"
-                            ItemsSource="{x:Bind ViewModel.LineItems, Mode=OneWay}">
+                            ItemsSource="{x:Bind ViewModel.LineItems, Mode=OneWay}"
+                            SelectionMode="None">
                             <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
+                                <Style TargetType="ListViewItem"
+                                       BasedOn="{StaticResource DefaultListViewItemStyle}">
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                     <Setter Property="Margin" Value="0,0,0,0" />
                                     <Setter Property="Padding" Value="0,0,0,0" />
@@ -454,7 +386,7 @@
                                 x:Name="ProductSearchBox"
                                 Grid.Column="0"
                                 MinWidth="200"
-                                ItemsSource="{x:Bind ViewModel.ProductSuggestions}"
+                                ItemsSource="{x:Bind ViewModel.ProductSuggestions, Mode=OneWay}"
                                 PlaceholderText="Enter a product..."
                                 SuggestionChosen="ProductSearchBox_SuggestionChosen"
                                 TextChanged="ProductSearchBox_TextChanged">
@@ -488,34 +420,31 @@
                                     </DataTemplate>
                                 </AutoSuggestBox.ItemTemplate>
                                 <AutoSuggestBox.ItemContainerStyle>
-                                    <Style TargetType="ListViewItem">
+                                <Style TargetType="ListViewItem"
+                                       BasedOn="{StaticResource DefaultListViewItemStyle}">
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                     </Style>
                                 </AutoSuggestBox.ItemContainerStyle>
                             </AutoSuggestBox>
                             <Grid
                                 x:Name="ItemQtyPanel"
-                                Grid.Column="2">
+                                Grid.Column="2"
+                                Visibility="{x:Bind ViewModel.HasNewLineItem, Mode=OneWay}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="80" />
                                     <ColumnDefinition Width="80" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Grid.Column="0"
-                                    Margin="8,0,0,0"
-                                    Padding="0,0,0,0"
                                     HorizontalAlignment="Right"
-                                    Text="{x:Bind ViewModel.NewLineItemProductListPriceFormatted, Mode=OneWay}"
-                                    Visibility="{x:Bind ViewModel.HasNewLineItem, Mode=OneWay}" />
-                                <TextBox
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind ViewModel.NewLineItemProductListPriceFormatted, Mode=OneWay}"/>
+                                <muxc:NumberBox
                                     Grid.Column="1"
-                                    Margin="8,0,-4,0"
-                                    Padding="0,0,4,0"
                                     HorizontalAlignment="Right"
-                                    HorizontalContentAlignment="Right"
-                                    InputScope="Number"
-                                    Text="{x:Bind ViewModel.NewLineItem.Quantity, Mode=TwoWay}"
-                                    TextAlignment="Right" />
+                                    Minimum="1"
+                                    LargeChange="5"
+                                    SpinButtonPlacementMode="Compact"
+                                    Text="{x:Bind ViewModel.NewLineItem.Quantity, Mode=TwoWay}"/>
                             </Grid>
                             <Grid
                                 x:Name="ItemAddPanel"
@@ -524,7 +453,7 @@
                                     <ColumnDefinition Width="32" />
                                     <ColumnDefinition Width="32" />
                                 </Grid.ColumnDefinitions>
-                                <Button
+                            <Button
                                     Grid.Column="0"
                                     Margin="4,0,0,0"
                                     Padding="4"
@@ -534,10 +463,29 @@
                                     BorderThickness="0"
                                     Click="AddProductButton_Click"
                                     Content="&#xE73E;"
-                                    FontFamily="Segoe MDL2 Assets"
-                                    Foreground="Green"
-                                    Visibility="{x:Bind ViewModel.HasNewLineItem, Mode=OneWay}" />
-                                <Button
+                                    FontFamily="{ThemeResource SymbolThemeFontFamily}"
+
+                                    Visibility="{x:Bind ViewModel.HasNewLineItem, Mode=OneWay}">
+                                <Button.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <SolidColorBrush x:Key="ButtonForeground"
+                                        Color="Green"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver"
+                                        Color="DarkGreen"/>
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Dark">
+                                                <SolidColorBrush x:Key="ButtonForeground"
+                                        Color="LightGreen"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver"
+                                        Color="#AA00FF00"/>
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </Button.Resources>
+                            </Button>
+                            <Button
                                     Grid.Row="0"
                                     Grid.Column="1"
                                     Margin="4,0,0,0"
@@ -548,10 +496,28 @@
                                     BorderThickness="0"
                                     Click="CancelProductButton_Click"
                                     Content="&#xE711;"
-                                    FontFamily="Segoe MDL2 Assets"
-                                    Foreground="Red"
-                                    Visibility="{x:Bind ViewModel.HasNewLineItem, Mode=OneWay}" />
-                            </Grid>
+                                    FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                    Visibility="{x:Bind ViewModel.HasNewLineItem, Mode=OneWay}">
+                                <Button.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <SolidColorBrush x:Key="ButtonForeground"
+                                        Color="Red"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver"
+                                        Color="DarkRed"/>
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Dark">
+                                                <SolidColorBrush x:Key="ButtonForeground"
+                                        Color="Red"/>
+                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver"
+                                        Color="#AAFF0000"/>
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </Button.Resources>
+                            </Button>
+                        </Grid>
                         </Grid>
 
                         <!--  Subtotal, tax, and grand total section  -->
@@ -642,8 +608,7 @@
                 RelativePanel.AlignHorizontalCenterWithPanel="True"
                 RelativePanel.AlignVerticalCenterWithPanel="True"
                 Visibility="{x:Bind ViewModel.IsNotLoaded, Mode=OneWay}" />
-        </RelativePanel>
-
+        
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState>
@@ -669,43 +634,10 @@
                         <Setter Target="customerInfoPanel.Margin" Value="12,20,0,0" />
                         <Setter Target="StatusPanel.Margin" Value="12,0,0,0" />
                         <Setter Target="sp1.Margin" Value="12,40,0,0" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState>
-                    <VisualState.StateTriggers>
-                        <stateTriggers:MobileScreenTrigger InteractionMode="Touch" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="orderBody.(RelativePanel.Above)" Value="mainCommandBar" />
-                        <Setter Target="orderBody.(RelativePanel.AlignBottomWithPanel)" Value="False" />
-                        <Setter Target="mainCommandBar.(RelativePanel.AlignBottomWithPanel)" Value="True" />
-                        <Setter Target="mainCommandBar.(RelativePanel.AlignLeftWithPanel)" Value="True" />
-                        <Setter Target="mainCommandBar.(RelativePanel.AlignRightWithPanel)" Value="True" />
-                        <Setter Target="sp1.(Grid.ColumnSpan)" Value="1" />
-                        <Setter Target="StatusPanel.(Grid.Row)" Value="1" />
-                        <Setter Target="StatusPanel.(Grid.RowSpan)" Value="1" />
-                        <Setter Target="StatusPanel.(Grid.Column)" Value="0" />
-                        <Setter Target="StatusPanel.HorizontalAlignment" Value="Left" />
-                        <Setter Target="OrderStatus.HorizontalAlignment" Value="Left" />
-                        <Setter Target="PaymentTerm.HorizontalAlignment" Value="Left" />
-                        <Setter Target="PaymentStatus.HorizontalAlignment" Value="Left" />
-                        <Setter Target="SpacerColumn.Width" Value="0" />
-                        <Setter Target="LineItemListView.ItemTemplate" Value="{StaticResource NarrowLineItemTemplate}" />
-                        <Setter Target="DefaultLineItemsHeader.Visibility" Value="Collapsed" />
-                        <Setter Target="NarrowLineItemsHeader.Visibility" Value="Visible" />
-                        <Setter Target="ItemQtyPanel.(Grid.Row)" Value="1" />
-                        <Setter Target="ItemQtyPanel.(Grid.Column)" Value="0" />
-                        <Setter Target="ItemQtyPanel.HorizontalAlignment" Value="Right" />
-                        <Setter Target="ItemQtyPanel.Margin" Value="0,8,4,0" />
-                        <Setter Target="ItemAddPanel.(Grid.Row)" Value="1" />
-                        <Setter Target="ItemAddPanel.(Grid.Column)" Value="1" />
-                        <Setter Target="totalsPanel.Margin" Value="0,20,0,0" />
-                        <Setter Target="customerInfoPanel.Margin" Value="12,20,0,0" />
-                        <Setter Target="sp1.Margin" Value="12,40,0,0" />
-                        <Setter Target="StatusPanel.Margin" Value="12,0,0,0" />
+                        <Setter Target="MainCommandBar.DefaultLabelPosition" Value="Bottom"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-    </Grid>
+    </RelativePanel>
 </Page>

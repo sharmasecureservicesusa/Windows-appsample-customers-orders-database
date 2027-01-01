@@ -22,21 +22,22 @@
 //  THE SOFTWARE.
 //  ---------------------------------------------------------------------------------
 
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using muxc = Microsoft.UI.Xaml.Controls;
 
 namespace Contoso.App.UserControls
 {
     public sealed partial class CollapsibleSearchBox : UserControl
     {
-        private double RequestedWidth = 32;
-
         public CollapsibleSearchBox()
         {
             InitializeComponent();
             Loaded += CollapsableSearchBox_Loaded;
-            Window.Current.SizeChanged += Current_SizeChanged;
-            myAutoSuggestBox = searchBox;
+            Unloaded += CollapsibleSearchBox_Unloaded;
+            App.Window.SizeChanged+= Current_SizeChanged;
+            myAutoSuggestBox = SearchBox;
         }
 
         public double CollapseWidth
@@ -58,42 +59,84 @@ namespace Contoso.App.UserControls
 
         private void CollapsableSearchBox_Loaded(object sender, RoutedEventArgs e)
         {
-            RequestedWidth = Width;
-            SetState(Window.Current.Bounds.Width);
+            SearchButton.AddHandler(PointerPressedEvent,
+                new PointerEventHandler(ToggleButton_PointerPressed), true);
+            SearchButton.AddHandler(UIElement.PointerReleasedEvent,
+                new PointerEventHandler(ToggleButton_PointerReleased), true);
+
+            SetState(App.Window.Bounds.Width);
         }
 
-        private void Current_SizeChanged(object sender, Windows.UI.Core.WindowSizeChangedEventArgs e)
+        private void CollapsibleSearchBox_Unloaded(object sender, RoutedEventArgs e)
+        {
+            SearchButton.RemoveHandler(UIElement.PointerPressedEvent,
+                (PointerEventHandler)ToggleButton_PointerPressed);
+            SearchButton.RemoveHandler(UIElement.PointerReleasedEvent,
+                (PointerEventHandler)ToggleButton_PointerReleased);
+        }
+
+        private void Current_SizeChanged(object sender, WindowSizeChangedEventArgs e)
         {
             SetState(e.Size.Width);
         }
 
         private void SearchBox_LostFocus(object sender, RoutedEventArgs e)
         {
-            SetState(Window.Current.Bounds.Width);
-            searchButton.IsChecked = false;
+            SetState(App.Window.Bounds.Width);
+            SearchButton.IsChecked = false;
         }
 
         private void SetState(double width)
         {
             if (width <= CollapseWidth)
             {
-                VisualStateManager.GoToState(this, "CollapsedState", false);
-                Width = 32;
+                VisualStateManager.GoToState(this, "CollapsedState", true);
             }
             else
             {
-                VisualStateManager.GoToState(this, "OpenState", false);
-                Width = RequestedWidth;
+                VisualStateManager.GoToState(this, "OpenState", true);
             }
         }
 
         private void SearchButton_Checked(object sender, RoutedEventArgs e)
         {
-            VisualStateManager.GoToState(this, "OpenState", false);
-            Width = RequestedWidth;
-            if (searchBox != null)
+            VisualStateManager.GoToState(this, "OpenState", true);
+            if (SearchBox != null)
             {
-                searchBox.Focus(FocusState.Programmatic);
+                SearchBox.Focus(FocusState.Programmatic);
+            }
+        }
+
+        // Set states for animated icon in toggle button.
+        private void ToggleButton_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            muxc.AnimatedIcon.SetState((UIElement)sender, "PointerOver");
+        }
+
+        private void ToggleButton_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            muxc.AnimatedIcon.SetState((UIElement)sender, "Pressed");
+        }
+
+        private void ToggleButton_PointerReleased(object sender, PointerRoutedEventArgs e)
+        {
+            muxc.AnimatedIcon.SetState((UIElement)sender, "Normal");
+        }
+
+        private void ToggleButton_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            muxc.AnimatedIcon.SetState((UIElement)sender, "Normal");
+        }
+
+        private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+        {
+            if (string.IsNullOrWhiteSpace(sender.Text))
+            {
+                VisualStateManager.GoToState(this, "NonFilteredState", true);
+            }
+            else
+            {
+                VisualStateManager.GoToState(this, "FilteredState", true);
             }
         }
     }

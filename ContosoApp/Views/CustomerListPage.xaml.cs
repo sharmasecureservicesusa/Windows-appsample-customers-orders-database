@@ -24,14 +24,16 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Navigation;
+using CommunityToolkit.WinUI;
+using CommunityToolkit.WinUI.UI.Controls;
 using Contoso.App.ViewModels;
-using Microsoft.Toolkit.Uwp.Helpers;
-using Microsoft.Toolkit.Uwp.UI.Controls;
-using Windows.UI.Core;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Input;
-using Windows.UI.Xaml.Media.Animation;
 
 namespace Contoso.App.Views
 {
@@ -40,35 +42,20 @@ namespace Contoso.App.Views
     /// </summary>
     public sealed partial class CustomerListPage : Page
     {
+        private DispatcherQueue dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+
         /// <summary>
         /// Initializes the page.
         /// </summary>
         public CustomerListPage()
         {
             InitializeComponent();
-            Window.Current.SizeChanged += CurrentWindow_SizeChanged;
         }
 
         /// <summary>
         /// Gets the app-wide ViewModel instance.
         /// </summary>
         public MainViewModel ViewModel => App.ViewModel;
-
-        /// <summary>
-        /// Adjust the command bar label positions depending on the window width.
-        /// </summary>
-        private void CurrentWindow_SizeChanged(object sender, WindowSizeChangedEventArgs e)
-        {
-            if (Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily != "Windows.Mobile" && 
-                e.Size.Width >= (double)App.Current.Resources["MediumWindowSnapPoint"])
-            {
-                mainCommandBar.DefaultLabelPosition = CommandBarDefaultLabelPosition.Right;
-            }
-            else
-            {
-                mainCommandBar.DefaultLabelPosition = CommandBarDefaultLabelPosition.Bottom;
-            }
-        }
 
         /// <summary>
         /// Initializes the AutoSuggestBox portion of the search box.
@@ -97,7 +84,7 @@ namespace Contoso.App.Views
                 // If no search query is entered, refresh the complete list.
                 if (String.IsNullOrEmpty(sender.Text))
                 {
-                    await DispatcherHelper.ExecuteOnUIThreadAsync(async () =>
+                    await dispatcherQueue.EnqueueAsync(async () =>
                         await ViewModel.GetCustomerListAsync());
                     sender.ItemsSource = null;
                 }
@@ -107,72 +94,91 @@ namespace Contoso.App.Views
                         StringSplitOptions.RemoveEmptyEntries);
                     sender.ItemsSource = ViewModel.Customers
                         .Where(customer => parameters.Any(parameter =>
-                            customer.Address.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                            customer.FirstName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                            customer.LastName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                            customer.Company.StartsWith(parameter, StringComparison.OrdinalIgnoreCase)))
+                            customer.Address.StartsWith(parameter) ||
+                            customer.FirstName.StartsWith(parameter) ||
+                            customer.LastName.StartsWith(parameter) ||
+                            customer.Company.StartsWith(parameter)))
                         .OrderByDescending(customer => parameters.Count(parameter =>
-                            customer.Address.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                            customer.FirstName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                            customer.LastName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                            customer.Company.StartsWith(parameter, StringComparison.OrdinalIgnoreCase)))
+                            customer.Address.StartsWith(parameter) ||
+                            customer.FirstName.StartsWith(parameter) ||
+                            customer.LastName.StartsWith(parameter) ||
+                            customer.Company.StartsWith(parameter)))
                         .Select(customer => $"{customer.FirstName} {customer.LastName}"); 
                 }
             }
         }
 
-        /// <summary>
-        /// Filters the customer list based on the search text.
+        /// Filters or resets the customer list based on the search text.
         /// </summary>
         private async void CustomerSearchBox_QuerySubmitted(AutoSuggestBox sender,
             AutoSuggestBoxQuerySubmittedEventArgs args)
         {
             if (String.IsNullOrEmpty(args.QueryText))
             {
-                await DispatcherHelper.ExecuteOnUIThreadAsync(async () => 
-                    await ViewModel.GetCustomerListAsync());
+                await ResetCustomerList();
             }
             else
             {
-                string[] parameters = sender.Text.Split(new char[] { ' ' },
-                    StringSplitOptions.RemoveEmptyEntries);
-
-                var matches = ViewModel.Customers.Where(customer => parameters
-                    .Any(parameter =>
-                        customer.Address.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                        customer.FirstName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                        customer.LastName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                        customer.Company.StartsWith(parameter, StringComparison.OrdinalIgnoreCase)))
-                    .OrderByDescending(customer => parameters.Count(parameter =>
-                        customer.Address.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                        customer.FirstName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                        customer.LastName.StartsWith(parameter, StringComparison.OrdinalIgnoreCase) ||
-                        customer.Company.StartsWith(parameter, StringComparison.OrdinalIgnoreCase)))
-                    .ToList(); 
-
-                await DispatcherHelper.ExecuteOnUIThreadAsync(() =>
-                {
-                    ViewModel.Customers.Clear(); 
-                    foreach (var match in matches)
-                    {
-                        ViewModel.Customers.Add(match); 
-                    }
-                });
+                await FilterCustomerList(args.QueryText);
             }
         }
 
         /// <summary>
-        /// Workaround to support earlier versions of Windows.
+        /// Resets the customer list.
         /// </summary>
-        private void CommandBar_Loaded(object sender, RoutedEventArgs e)
+        private async Task ResetCustomerList()
         {
-            if (Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Mobile")
+            await dispatcherQueue.EnqueueAsync(async () =>
+                await ViewModel.GetCustomerListAsync());
+        }
+
+        /// <summary>
+        /// Filters the customer list based on the search text.
+        /// </summary>
+        private async Task FilterCustomerList(string text)
+        {
+            string[] parameters = text.Split(new char[] { ' ' },
+                StringSplitOptions.RemoveEmptyEntries);
+
+            var matches = ViewModel.Customers.Where(customer => parameters
+                .Any(parameter =>
+                    customer.Address.StartsWith(parameter) ||
+                    customer.FirstName.StartsWith(parameter) ||
+                    customer.LastName.StartsWith(parameter) ||
+                    customer.Company.StartsWith(parameter)))
+                .OrderByDescending(customer => parameters.Count(parameter =>
+                    customer.Address.StartsWith(parameter) ||
+                    customer.FirstName.StartsWith(parameter) ||
+                    customer.LastName.StartsWith(parameter) ||
+                    customer.Company.StartsWith(parameter)))
+                .ToList();
+
+            await dispatcherQueue.EnqueueAsync(() =>
             {
-                (sender as CommandBar).DefaultLabelPosition = CommandBarDefaultLabelPosition.Bottom;
-            }
-            else
+                ViewModel.Customers.Clear();
+                foreach (var match in matches)
+                {
+                    ViewModel.Customers.Add(match);
+                }
+            });
+        }
+
+        /// <summary>
+        /// Resets the customer list when leaving the page.
+        /// </summary>
+        protected async override void OnNavigatedFrom(NavigationEventArgs e)
+        {
+            await ResetCustomerList();
+        }
+
+        /// <summary>
+        /// Applies any existing filter when navigating to the page.
+        /// </summary>
+        protected async override void OnNavigatedTo(NavigationEventArgs e)
+        {
+            if (!string.IsNullOrWhiteSpace(CustomerSearchBox.AutoSuggestBox.Text))
             {
-                (sender as CommandBar).DefaultLabelPosition = CommandBarDefaultLabelPosition.Right;
+                await FilterCustomerList(CustomerSearchBox.AutoSuggestBox.Text);
             }
         }
 
@@ -187,6 +193,10 @@ namespace Contoso.App.Views
                     new DrillInNavigationTransitionInfo());
             }
         }
+
+        private void DataGrid_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e) =>
+            Frame.Navigate(typeof(CustomerDetailPage), ViewModel.SelectedCustomer.Model.Id,
+                    new DrillInNavigationTransitionInfo());
 
         /// <summary>
         /// Navigates to a blank customer details page for the user to fill in.

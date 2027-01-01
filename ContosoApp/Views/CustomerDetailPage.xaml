@@ -27,60 +27,55 @@
     xmlns:models="using:Contoso.Models"
     xmlns:vm="using:Contoso.App.ViewModels"
     xmlns:sys="using:System"
-    xmlns:toolkit="using:Microsoft.Toolkit.Uwp.UI.Controls"
-    xmlns:stateTriggers="using:Contoso.App.StateTriggers"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.UI.Controls"
     xmlns:uc="using:Contoso.App.UserControls"
-    xmlns:MUXC="using:Microsoft.UI.Xaml.Controls"
-    NavigationCacheMode="Enabled"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    NavigationCacheMode="Disabled"
     mc:Ignorable="d">
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-        <RelativePanel>
-
-            <TextBlock
+    <RelativePanel>
+        <TextBlock
                 x:Name="PageTitle"
                 Style="{StaticResource PageTitleTextBlockStyle}"
                 Text="{x:Bind ViewModel.Name, Mode=OneWay}" />
 
-            <!--
-                On Windows 10, version 1607 or later, set DefaultLabelPosition to Right in code.
-                See CommandBar_Loaded event handler.
-            -->
-            <CommandBar
-                x:Name="mainCommandBar"
+        <CommandBar
+                x:Name="MainCommandBar"
                 HorizontalAlignment="Stretch"
                 Background="Transparent"
-                Loaded="CommandBar_Loaded"
+                DefaultLabelPosition="Right"
                 RelativePanel.LeftOf="CustomerSearchBox"
                 RelativePanel.RightOf="PageTitle">
-                <AppBarButton
+            <AppBarButton
                     Click="{x:Bind ViewModel.SaveAsync}"
                     Icon="Save"
                     Label="Save"
-                    Visibility="{x:Bind ViewModel.IsInEdit, Mode=OneWay}" />
-                <AppBarButton
+                    Visibility="{x:Bind ViewModel.IsInEdit, Mode=OneWay}"/>
+            <AppBarButton
                     Click="{x:Bind ViewModel.CancelEditsAsync}"
                     Icon="Cancel"
                     Label="Cancel"
                     Visibility="{x:Bind ViewModel.IsInEdit, Mode=OneWay}" />
-                <AppBarSeparator Visibility="{x:Bind ViewModel.IsInEdit, Mode=OneWay}" MaxHeight="40" />
-                <AppBarButton
+            <AppBarSeparator Visibility="{x:Bind ViewModel.IsInEdit, Mode=OneWay}"/>
+            <AppBarButton
                     Click="{x:Bind ViewModel.StartEdit}"
                     Icon="Edit"
                     IsEnabled="{x:Bind vm:Converters.Not(ViewModel.IsInEdit), Mode=OneWay}"
+                    Visibility="{x:Bind vm:Converters.CollapsedIf(ViewModel.IsNewCustomer), Mode=OneWay}"
                     Label="Edit" />
-                <AppBarButton
+            <AppBarButton
                     Click="AddOrder_Click"
                     Icon="Shop"
                     Label="Add order"
-                    Visibility="{x:Bind ViewModel.IsNewCustomer, Mode=OneWay}" />
-                <AppBarButton
+                    Visibility="{x:Bind vm:Converters.CollapsedIf(ViewModel.IsNewCustomer), Mode=OneWay}"/>
+            <AppBarButton
                     Click="{x:Bind ViewModel.RefreshOrders}"
                     Icon="Refresh"
-                    Label="Refresh orders" />
-            </CommandBar>
+                    Label="Refresh orders"
+                    Visibility="{x:Bind vm:Converters.CollapsedIf(ViewModel.IsNewCustomer), Mode=OneWay}"/>
+        </CommandBar>
 
-            <uc:CollapsibleSearchBox
+        <uc:CollapsibleSearchBox
                 x:Name="CustomerSearchBox"
                 Width="240"
                 Margin="12,8,12,0"
@@ -88,7 +83,7 @@
                 Loaded="CustomerSearchBox_Loaded"
                 RelativePanel.AlignRightWithPanel="True" />
 
-            <ScrollViewer
+        <ScrollViewer
                 x:Name="DetailPanel"
                 RelativePanel.AlignLeftWithPanel="True"
                 RelativePanel.AlignRightWithPanel="True"
@@ -96,27 +91,30 @@
                 VerticalScrollBarVisibility="Auto"
                 VerticalScrollMode="Auto">
 
-                <StackPanel 
+            <StackPanel 
                     Margin="0,8,4,0">
+                <StackPanel.Resources>
+                    <Style TargetType="muxc:Expander">
+                        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                    </Style>
+                </StackPanel.Resources>
 
-                    <toolkit:Expander
-                        IsExpanded="True"
-                        HorizontalContentAlignment="Left">
-
-                        <toolkit:Expander.Header>
-                            <Grid>
-                                <TextBlock 
+                <muxc:Expander x:Name="GeneralExpander">
+                    <muxc:Expander.Header>
+                        <Grid>
+                            <TextBlock 
                                     Text="General"
                                     Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                                <TextBlock
+                            <TextBlock
                                     Text="{x:Bind ViewModel.Email, Mode=OneWay}" 
                                     Style="{StaticResource CaptionTextBlockStyle}"
-                                    HorizontalAlignment="Right"/>
-                            </Grid>
-                        </toolkit:Expander.Header>
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </muxc:Expander.Header>
 
-                        <RelativePanel Margin="8,0,0,12">
-                            <TextBox
+                    <RelativePanel Margin="8,0,0,12">
+                        <TextBox
                                 x:Name="FirstName"
                                 MinWidth="120"
                                 Margin="0,8,16,8"
@@ -125,7 +123,7 @@
                                 RelativePanel.AlignLeftWithPanel="True"
                                 Text="{x:Bind ViewModel.FirstName, Mode=TwoWay}"
                                 Visibility="{x:Bind ViewModel.IsInEdit, Mode=OneWay}" />
-                            <TextBox
+                        <TextBox
                                 x:Name="LastName"
                                 MinWidth="120"
                                 Margin="0,8,16,8"
@@ -134,7 +132,7 @@
                                 RelativePanel.RightOf="FirstName"
                                 Text="{x:Bind ViewModel.LastName, Mode=TwoWay}"
                                 Visibility="{x:Bind ViewModel.IsInEdit, Mode=OneWay}" />
-                            <TextBox
+                        <TextBox
                                 x:Name="CompanyText"
                                 Grid.Row="1"
                                 MinWidth="120"
@@ -144,7 +142,7 @@
                                 RelativePanel.AlignLeftWithPanel="True"
                                 RelativePanel.Below="FirstName"
                                 Text="{x:Bind ViewModel.Company, Mode=TwoWay}" />
-                            <TextBox
+                        <TextBox
                                 x:Name="PhoneNumber"
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -156,7 +154,7 @@
                                 RelativePanel.Below="FirstName"
                                 RelativePanel.RightOf="CompanyText"
                                 Text="{x:Bind ViewModel.Phone, Mode=TwoWay}" />
-                            <TextBox
+                        <TextBox
                                 x:Name="EmailText"
                                 Grid.Column="2"
                                 MinWidth="160"
@@ -167,48 +165,45 @@
                                 RelativePanel.Below="FirstName"
                                 RelativePanel.RightOf="PhoneNumber"
                                 Text="{x:Bind ViewModel.Email, Mode=TwoWay}" />
-                        </RelativePanel>
+                    </RelativePanel>
 
-                    </toolkit:Expander>
+                </muxc:Expander>
 
-                    <toolkit:Expander
-                        IsExpanded="True"
-                        HorizontalContentAlignment="Left">
-
-                        <toolkit:Expander.Header>
-                            <Grid>
-                                <TextBlock
+                <muxc:Expander x:Name="AddressExpander">
+                    <muxc:Expander.Header>
+                        <Grid>
+                            <TextBlock
                                     Text="Addresses"
                                     Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                                <TextBlock
+                            <TextBlock
                                     Text="{x:Bind ViewModel.Address, Mode=OneWay}" 
                                     Style="{StaticResource CaptionTextBlockStyle}"
-                                    HorizontalAlignment="Right"/>
-                            </Grid>
-                        </toolkit:Expander.Header>
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </muxc:Expander.Header>
 
-                        <TextBox
-                            Margin="8,8,0,12"
-                            Header="Primary address"
-                            IsReadOnly="{x:Bind vm:Converters.Not(ViewModel.IsInEdit), Mode=OneWay}"
-                            Text="{x:Bind ViewModel.Address, Mode=TwoWay}" />
+                    <TextBox
+                        x:Name="PrimaryAddress"
+                        Margin="8,8,0,12"
+                        Header="Primary address"
+                        IsReadOnly="{x:Bind vm:Converters.Not(ViewModel.IsInEdit), Mode=OneWay}"
+                        Text="{x:Bind ViewModel.Address, Mode=TwoWay}" />
 
-                    </toolkit:Expander>
+                </muxc:Expander>
 
-                    <toolkit:Expander
-                        IsExpanded="True"
-                        HorizontalContentAlignment="Left">
+                <muxc:Expander x:Name="OrdersExpander"
+                        IsExpanded="True">
 
-                        <toolkit:Expander.Header>
-                            <TextBlock
+                    <muxc:Expander.Header>
+                        <TextBlock
                                 Text="Orders"
                                 Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        </toolkit:Expander.Header>
+                    </muxc:Expander.Header>
 
-                        <Grid
+                    <Grid
                             Margin="0,4,0,0">
 
-                            <toolkit:DataGrid
+                        <toolkit:DataGrid
                                 BorderThickness="0"
                                 CanUserReorderColumns="False"
                                 CanUserResizeColumns="False"
@@ -218,99 +213,99 @@
                                 ItemsSource="{x:Bind ViewModel.Orders, Mode=OneWay}"
                                 SelectedItem="{x:Bind ViewModel.SelectedOrder, Mode=TwoWay}"
                                 Sorting="DataGrid_Sorting">
-                                <toolkit:DataGrid.Columns>
-                                    <toolkit:DataGridTemplateColumn
+                            <toolkit:DataGrid.Columns>
+                                <toolkit:DataGridTemplateColumn
                                         Header="Invoice"
                                         Tag="InvoiceNumber">
-                                        <toolkit:DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate x:DataType="models:Order">
-                                                <HyperlinkButton
+                                    <toolkit:DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="models:Order">
+                                            <HyperlinkButton
                                                     Content="{x:Bind InvoiceNumber}"
                                                     Margin="12,0"
                                                     Click="ViewOrderButton_Click"/>
-                                            </DataTemplate>
-                                        </toolkit:DataGridTemplateColumn.CellTemplate>
-                                    </toolkit:DataGridTemplateColumn>
-                                    <toolkit:DataGridTemplateColumn
+                                        </DataTemplate>
+                                    </toolkit:DataGridTemplateColumn.CellTemplate>
+                                </toolkit:DataGridTemplateColumn>
+                                <toolkit:DataGridTemplateColumn
                                         Header="Placed"
                                         Tag="DatePlaced">
-                                        <toolkit:DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate x:DataType="models:Order">
-                                                <TextBlock
+                                    <toolkit:DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="models:Order">
+                                            <TextBlock
                                                     VerticalAlignment="Center"
                                                     Margin="12,0"
                                                     Text="{x:Bind sys:String.Format('\{0:d\}', DatePlaced)}"/>
-                                            </DataTemplate>
-                                        </toolkit:DataGridTemplateColumn.CellTemplate>
-                                    </toolkit:DataGridTemplateColumn>
-                                    <toolkit:DataGridTemplateColumn
+                                        </DataTemplate>
+                                    </toolkit:DataGridTemplateColumn.CellTemplate>
+                                </toolkit:DataGridTemplateColumn>
+                                <toolkit:DataGridTemplateColumn
                                         Header="Filled"
                                         Tag="DateFilled">
-                                        <toolkit:DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate x:DataType="models:Order">
-                                                <TextBlock
+                                    <toolkit:DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="models:Order">
+                                            <TextBlock
                                                     VerticalAlignment="Center"
                                                     Margin="12,0"
                                                     Text="{x:Bind sys:String.Format('\{0:d\}', DateFilled)}"/>
-                                            </DataTemplate>
-                                        </toolkit:DataGridTemplateColumn.CellTemplate>
-                                    </toolkit:DataGridTemplateColumn>
-                                    <toolkit:DataGridTemplateColumn
+                                        </DataTemplate>
+                                    </toolkit:DataGridTemplateColumn.CellTemplate>
+                                </toolkit:DataGridTemplateColumn>
+                                <toolkit:DataGridTemplateColumn
                                         Header="Subtotal">
-                                        <toolkit:DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate x:DataType="models:Order">
-                                                <TextBlock 
+                                    <toolkit:DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="models:Order">
+                                            <TextBlock 
                                                     VerticalAlignment="Center"
                                                     Margin="12,0"
                                                     Text="{x:Bind sys:String.Format('\{0:c\}', Subtotal)}"/>
-                                            </DataTemplate>
-                                        </toolkit:DataGridTemplateColumn.CellTemplate>
-                                    </toolkit:DataGridTemplateColumn>
-                                    <toolkit:DataGridTemplateColumn
+                                        </DataTemplate>
+                                    </toolkit:DataGridTemplateColumn.CellTemplate>
+                                </toolkit:DataGridTemplateColumn>
+                                <toolkit:DataGridTemplateColumn
                                         Header="Tax">
-                                        <toolkit:DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate x:DataType="models:Order">
-                                                <TextBlock 
+                                    <toolkit:DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="models:Order">
+                                            <TextBlock 
                                                     VerticalAlignment="Center"
                                                     Margin="12,0"
                                                     Text="{x:Bind sys:String.Format('\{0:c\}', Tax)}"/>
-                                            </DataTemplate>
-                                        </toolkit:DataGridTemplateColumn.CellTemplate>
-                                    </toolkit:DataGridTemplateColumn>
-                                    <toolkit:DataGridTemplateColumn
+                                        </DataTemplate>
+                                    </toolkit:DataGridTemplateColumn.CellTemplate>
+                                </toolkit:DataGridTemplateColumn>
+                                <toolkit:DataGridTemplateColumn
                                         Header="Total"
                                         Tag="GrandTotal">
-                                        <toolkit:DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate x:DataType="models:Order">
-                                                <TextBlock 
+                                    <toolkit:DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="models:Order">
+                                            <TextBlock 
                                                     VerticalAlignment="Center"
                                                     Margin="12,0"
                                                     Text="{x:Bind sys:String.Format('\{0:c\}', GrandTotal)}"/>
-                                            </DataTemplate>
-                                        </toolkit:DataGridTemplateColumn.CellTemplate>
-                                    </toolkit:DataGridTemplateColumn>
-                                    <toolkit:DataGridTextColumn
+                                        </DataTemplate>
+                                    </toolkit:DataGridTemplateColumn.CellTemplate>
+                                </toolkit:DataGridTemplateColumn>
+                                <toolkit:DataGridTextColumn
                                         Header="Status"
                                         Tag="PaymentStatus"
                                         Binding="{Binding PaymentStatus}"/>
-                                    <toolkit:DataGridTextColumn
+                                <toolkit:DataGridTextColumn
                                         Header="Term"
                                         Binding="{Binding Term}"/>
-                                </toolkit:DataGrid.Columns>
-                            </toolkit:DataGrid>
+                            </toolkit:DataGrid.Columns>
+                        </toolkit:DataGrid>
 
-                            <MUXC:ProgressBar
+                        <muxc:ProgressBar
                                 Margin="0,48,0,0"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Top"
                                 IsIndeterminate="True"
                                 Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
 
-                        </Grid>
-                    </toolkit:Expander>
-                </StackPanel>
-            </ScrollViewer>
-        </RelativePanel>
+                    </Grid>
+                </muxc:Expander>
+            </StackPanel>
+        </ScrollViewer>
+
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState>
@@ -331,23 +326,19 @@
                         <Setter Target="EmailText.(RelativePanel.AlignLeftWithPanel)" Value="True" />
                         <Setter Target="EmailText.(RelativePanel.Below)" Value="CompanyText" />
                         <Setter Target="DetailPanel.Margin" Value="12,0,0,0" />
+                        <Setter Target="MainCommandBar.DefaultLabelPosition" Value="Bottom"/>
                     </VisualState.Setters>
                 </VisualState>
-                <VisualState>
-                    <VisualState.StateTriggers>
-                        <stateTriggers:MobileScreenTrigger InteractionMode="Touch" />
-                    </VisualState.StateTriggers>
+            </VisualStateGroup>
+            <VisualStateGroup>
+                <VisualState x:Name="NewCustomer">
                     <VisualState.Setters>
-                        <Setter Target="DetailPanel.(RelativePanel.Above)" Value="mainCommandBar" />
-                        <Setter Target="mainCommandBar.(RelativePanel.AlignBottomWithPanel)" Value="True" />
-                        <Setter Target="mainCommandBar.(RelativePanel.AlignLeftWithPanel)" Value="True" />
-                        <Setter Target="mainCommandBar.(RelativePanel.AlignRightWithPanel)" Value="True" />
-                        <Setter Target="CustomerSearchBox.Width" Value="300" />
-                        <Setter Target="EmailText.(RelativePanel.AlignLeftWithPanel)" Value="True" />
-                        <Setter Target="EmailText.(RelativePanel.Below)" Value="CompanyText" />
+                        <Setter Target="GeneralExpander.IsExpanded" Value="True"/>
+                        <Setter Target="AddressExpander.IsExpanded" Value="True"/>
+                        <Setter Target="OrdersExpander.IsExpanded" Value="False"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-    </Grid>
+    </RelativePanel>
 </Page>

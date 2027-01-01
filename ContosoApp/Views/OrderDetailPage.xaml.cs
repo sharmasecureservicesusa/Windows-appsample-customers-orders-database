@@ -22,16 +22,16 @@
 //  THE SOFTWARE.
 //  ---------------------------------------------------------------------------------
 
-using Contoso.Models;
-using Contoso.App.ViewModels;
 using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 using Windows.ApplicationModel.Email;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Navigation;
+using Contoso.Models;
+using Contoso.App.ViewModels;
 
 namespace Contoso.App.Views
 {
@@ -100,10 +100,10 @@ namespace Contoso.App.Views
                 var saveDialog = new SaveChangesDialog()
                 {
                     Title = $"Save changes to Invoice # {ViewModel.InvoiceNumber.ToString()}?",
-                    Message = $"Invoice # {ViewModel.InvoiceNumber.ToString()} " + 
+                    Content = $"Invoice # {ViewModel.InvoiceNumber.ToString()} " + 
                         "has unsaved changes that will be lost. Do you want to save your changes?"
                 };
-
+                saveDialog.XamlRoot = this.Content.XamlRoot;
                 await saveDialog.ShowAsync();
                 SaveChangesDialogResult result = saveDialog.Result;
 
@@ -156,21 +156,6 @@ namespace Contoso.App.Views
         }
 
         /// <summary>
-        /// A workaround for earlier versions of Windows 10.
-        /// </summary>
-        private void CommandBar_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Mobile")
-            {
-                (sender as CommandBar).DefaultLabelPosition = CommandBarDefaultLabelPosition.Bottom;
-            }
-            else
-            {
-                (sender as CommandBar).DefaultLabelPosition = CommandBarDefaultLabelPosition.Right;
-            }
-        }
-
-        /// <summary>
         /// Reloads the order.
         /// </summary>
         private async void RefreshButton_Click(object sender, RoutedEventArgs e) => 
@@ -184,9 +169,10 @@ namespace Contoso.App.Views
             var saveDialog = new SaveChangesDialog()
             {
                 Title = $"Save changes to Invoice # {ViewModel.InvoiceNumber.ToString()}?",
-                Message = $"Invoice # {ViewModel.InvoiceNumber.ToString()} " + 
+                Content = $"Invoice # {ViewModel.InvoiceNumber.ToString()} " + 
                     "has unsaved changes that will be lost. Do you want to save your changes?"
             };
+            saveDialog.XamlRoot = this.Content.XamlRoot;
             await saveDialog.ShowAsync();
             SaveChangesDialogResult result = saveDialog.Result;
 
@@ -212,6 +198,7 @@ namespace Contoso.App.Views
             try
             { 
                 await ViewModel.SaveOrderAsync();
+                Bindings.Update();
             }
             catch (OrderSavingException ex)
             {
@@ -221,7 +208,7 @@ namespace Contoso.App.Views
                     Content = $"There was an error saving your order:\n{ex.Message}", 
                     PrimaryButtonText = "OK"                 
                 };
-
+                dialog.XamlRoot = App.Window.Content.XamlRoot;
                 await dialog.ShowAsync();
             }
         }

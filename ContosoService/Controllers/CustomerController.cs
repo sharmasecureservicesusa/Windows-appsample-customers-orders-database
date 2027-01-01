@@ -22,11 +22,9 @@
 //  THE SOFTWARE.
 //  ---------------------------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Contoso.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Contoso.Service.Controllers
 {
@@ -35,8 +33,10 @@ namespace Contoso.Service.Controllers
         /// <summary>
         /// Contains methods for interacting with customer data.
         /// </summary>
+        [ApiController]
+        [Authorize(Policy = "AuthZPolicy")]
         [Route("api/[controller]")]
-        public class CustomerController : Controller
+        public class CustomerController : ControllerBase
         {
             private ICustomerRepository _repository; 
 
